@@ -1,0 +1,6 @@
+{
+  "name": "FOOT AI PREDICT",
+  "description": "Plateforme d'analyse footballistique et de prédictions de scores connectée à Firebase et Football-Data.org.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

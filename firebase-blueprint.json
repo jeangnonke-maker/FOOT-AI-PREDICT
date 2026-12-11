@@ -1,0 +1,113 @@
+{
+  "entities": {
+    "Utilisateur": {
+      "title": "Utilisateur",
+      "description": "Document utilisateur existant dans la collection utilisateurs (indexé par UID Firebase Auth)",
+      "type": "object",
+      "properties": {
+        "Courriel": { "type": "string", "format": "email", "maxLength": 150 },
+        "rôle": { "type": "string", "enum": ["user", "admin"] },
+        "actif": { "type": "boolean" },
+        "nom": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "abonnement": { "type": "string", "enum": ["none", "pass_7d", "pass_30d"] },
+        "abonnementExpireLe": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["Courriel", "rôle", "actif"]
+    },
+    "Prediction": {
+      "title": "Prediction",
+      "description": "Prédiction de match publiée ou enregistrée avec suivi du score réel",
+      "type": "object",
+      "properties": {
+        "matchId": { "type": "number" },
+        "competitionCode": { "type": "string", "minLength": 2, "maxLength": 10 },
+        "competitionName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "homeTeam": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "awayTeam": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "homeCrest": { "type": "string", "maxLength": 300 },
+        "awayCrest": { "type": "string", "maxLength": 300 },
+        "utcDate": { "type": "string", "maxLength": 40 },
+        "predictedHome": { "type": "number" },
+        "predictedAway": { "type": "number" },
+        "probHome": { "type": "number" },
+        "probDraw": { "type": "number" },
+        "probAway": { "type": "number" },
+        "confidence": { "type": "number" },
+        "recommendedPick": { "type": "string", "maxLength": 120 },
+        "actualHome": { "type": "number" },
+        "actualAway": { "type": "number" },
+        "matchStatus": { "type": "string", "maxLength": 30 },
+        "outcomeStatus": { "type": "string", "enum": ["pending", "exact", "correct_winner", "missed"] },
+        "authorId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "authorName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "isOfficial": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "matchId",
+        "competitionCode",
+        "competitionName",
+        "homeTeam",
+        "awayTeam",
+        "utcDate",
+        "predictedHome",
+        "predictedAway",
+        "confidence",
+        "matchStatus",
+        "outcomeStatus",
+        "authorId",
+        "authorName",
+        "isOfficial",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SubscriptionRequest": {
+      "title": "SubscriptionRequest",
+      "description": "Demande d'activation d'un pass 7 jours ou 30 jours soumise par un utilisateur",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "userEmail": { "type": "string", "format": "email", "maxLength": 150 },
+        "planId": { "type": "string", "enum": ["pass_7d", "pass_30d"] },
+        "planLabel": { "type": "string", "maxLength": 60 },
+        "amountFcfa": { "type": "number" },
+        "phone": { "type": "string", "maxLength": 40 },
+        "note": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "reviewedBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId",
+        "userName",
+        "userEmail",
+        "planId",
+        "planLabel",
+        "amountFcfa",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/utilisateurs/{userId}": {
+      "schema": { "$ref": "#/entities/Utilisateur" },
+      "description": "Collection existante des utilisateurs (Courriel, rôle, actif) indexée par UID"
+    },
+    "/predictions/{predictionId}": {
+      "schema": { "$ref": "#/entities/Prediction" },
+      "description": "Prédictions officielles et pronostics enregistrés par les utilisateurs"
+    },
+    "/subscriptionRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/SubscriptionRequest" },
+      "description": "Demandes d'abonnement soumises pour validation administrateur"
+    }
+  }
+}

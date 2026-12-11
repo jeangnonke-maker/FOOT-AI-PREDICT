@@ -1,0 +1,192 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Vérifie directement la collection existante "utilisateurs/{uid}" :
+    // "rôle" vaut "admin" ET "actif" vaut true
+    function isAdmin() {
+      return isSignedIn()
+        && exists(/databases/$(database)/documents/utilisateurs/$(request.auth.uid))
+        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data['rôle'] == 'admin'
+        && get(/databases/$(database)/documents/utilisateurs/$(request.auth.uid)).data['actif'] == true;
+    }
+
+    // Sonde de diagnostic de connexion
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+    }
+
+    // Collection existante "utilisateurs" avec les champs exacts : Courriel, rôle, actif
+    function isValidUtilisateurCreate(data) {
+      return data.keys().hasAll(['Courriel', 'rôle', 'actif'])
+        && data.keys().hasOnly(['Courriel', 'rôle', 'actif', 'nom', 'abonnement', 'abonnementExpireLe', 'createdAt', 'updatedAt'])
+        && data['Courriel'] is string && data['Courriel'].size() >= 3 && data['Courriel'].size() <= 150
+        && data['rôle'] == 'user'
+        && data['actif'] == true
+        && (!('nom' in data) || (data['nom'] is string && data['nom'].size() >= 1 && data['nom'].size() <= 100))
+        && (!('abonnement' in data) || data['abonnement'] == 'none')
+        && (!('abonnementExpireLe' in data) || data['abonnementExpireLe'] == null)
+        && (!('createdAt' in data) || data.createdAt == request.time)
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    function isValidUtilisateurUpdate(data, prev) {
+      return data.keys().hasAll(['Courriel', 'rôle', 'actif'])
+        && data['Courriel'] == prev['Courriel']
+        && data['Courriel'] is string && data['Courriel'].size() >= 3 && data['Courriel'].size() <= 150
+        && data['rôle'] in ['user', 'admin']
+        && data['actif'] is bool
+        && (!('createdAt' in prev) || data.createdAt == prev.createdAt)
+        && (!('nom' in data) || (data['nom'] is string && data['nom'].size() >= 1 && data['nom'].size() <= 100))
+        && (!('abonnement' in data) || data['abonnement'] in ['none', 'pass_7d', 'pass_30d'])
+        && (!('abonnementExpireLe' in data) || data['abonnementExpireLe'] == null || (data['abonnementExpireLe'] is string && data['abonnementExpireLe'].size() <= 40))
+        && (!('updatedAt' in data) || data.updatedAt == request.time);
+    }
+
+    match /utilisateurs/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUtilisateurCreate(incoming());
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isValidUtilisateurUpdate(incoming(), existing())
+        && (
+          // Un utilisateur standard ne peut JAMAIS modifier son "rôle" ni son statut "actif"
+          (request.auth.uid == userId
+            && !incoming().diff(existing()).affectedKeys().hasAny(['rôle', 'actif', 'Courriel', 'abonnement', 'abonnementExpireLe', 'createdAt'])
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nom', 'updatedAt']))
+          ||
+          // Un administrateur actif peut gérer les abonnements / statuts des autres comptes sans se bloquer lui-même
+          (isAdmin()
+            && incoming().diff(existing()).affectedKeys().hasOnly(['nom', 'abonnement', 'abonnementExpireLe', 'actif', 'rôle', 'updatedAt'])
+            && (request.auth.uid != userId || (incoming()['rôle'] == existing()['rôle'] && incoming()['actif'] == existing()['actif'])))
+        );
+      allow delete: if false;
+    }
+
+    // Prédictions (officielles + enregistrées par les utilisateurs)
+    function isValidPrediction(data) {
+      return data.keys().hasAll([
+          'matchId', 'competitionCode', 'competitionName', 'homeTeam', 'awayTeam',
+          'utcDate', 'predictedHome', 'predictedAway', 'confidence', 'matchStatus',
+          'outcomeStatus', 'authorId', 'authorName', 'isOfficial', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'matchId', 'competitionCode', 'competitionName', 'homeTeam', 'awayTeam',
+          'homeCrest', 'awayCrest', 'utcDate', 'predictedHome', 'predictedAway',
+          'probHome', 'probDraw', 'probAway', 'confidence', 'recommendedPick',
+          'actualHome', 'actualAway', 'matchStatus', 'outcomeStatus',
+          'authorId', 'authorName', 'isOfficial', 'createdAt', 'updatedAt'
+        ])
+        && data.matchId is number && data.matchId > 0
+        && data.competitionCode is string && data.competitionCode.size() >= 2 && data.competitionCode.size() <= 10
+        && data.competitionName is string && data.competitionName.size() >= 1 && data.competitionName.size() <= 100
+        && data.homeTeam is string && data.homeTeam.size() >= 1 && data.homeTeam.size() <= 100
+        && data.awayTeam is string && data.awayTeam.size() >= 1 && data.awayTeam.size() <= 100
+        && (!('homeCrest' in data) || (data.homeCrest is string && data.homeCrest.size() <= 300))
+        && (!('awayCrest' in data) || (data.awayCrest is string && data.awayCrest.size() <= 300))
+        && data.utcDate is string && data.utcDate.size() >= 10 && data.utcDate.size() <= 40
+        && data.predictedHome is number && data.predictedHome >= 0 && data.predictedHome <= 20
+        && data.predictedAway is number && data.predictedAway >= 0 && data.predictedAway <= 20
+        && (!('probHome' in data) || (data.probHome is number && data.probHome >= 0 && data.probHome <= 100))
+        && (!('probDraw' in data) || (data.probDraw is number && data.probDraw >= 0 && data.probDraw <= 100))
+        && (!('probAway' in data) || (data.probAway is number && data.probAway >= 0 && data.probAway <= 100))
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && (!('recommendedPick' in data) || (data.recommendedPick is string && data.recommendedPick.size() <= 120))
+        && (!('actualHome' in data) || data.actualHome == null || (data.actualHome is number && data.actualHome >= 0 && data.actualHome <= 30))
+        && (!('actualAway' in data) || data.actualAway == null || (data.actualAway is number && data.actualAway >= 0 && data.actualAway <= 30))
+        && data.matchStatus is string && data.matchStatus.size() >= 2 && data.matchStatus.size() <= 30
+        && data.outcomeStatus in ['pending', 'exact', 'correct_winner', 'missed']
+        && data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100
+        && data.isOfficial is bool;
+    }
+
+    match /predictions/{predictionId} {
+      allow get: if resource.data.isOfficial == true || (isSignedIn() && resource.data.authorId == request.auth.uid) || isAdmin();
+      allow list: if resource.data.isOfficial == true || (isSignedIn() && resource.data.authorId == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && isValidId(predictionId)
+        && isValidPrediction(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (isAdmin() || incoming().isOfficial == false);
+      allow update: if isSignedIn()
+        && isValidId(predictionId)
+        && isValidPrediction(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().authorId == existing().authorId
+        && incoming().matchId == existing().matchId
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['actualHome', 'actualAway', 'matchStatus', 'outcomeStatus', 'updatedAt']))
+        );
+      allow delete: if isAdmin() || (isSignedIn() && resource.data.authorId == request.auth.uid && resource.data.isOfficial == false);
+    }
+
+    // Demandes d'abonnement
+    function isValidSubscriptionRequestCreate(data) {
+      return data.keys().hasAll(['userId', 'userName', 'userEmail', 'planId', 'planLabel', 'amountFcfa', 'phone', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userEmail', 'planId', 'planLabel', 'amountFcfa', 'phone', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100
+        && data.userEmail is string && data.userEmail.size() >= 3 && data.userEmail.size() <= 150
+        && data.planId in ['pass_7d', 'pass_30d']
+        && data.planLabel is string && data.planLabel.size() >= 1 && data.planLabel.size() <= 60
+        && ((data.planId == 'pass_7d' && data.amountFcfa == 3000) || (data.planId == 'pass_30d' && data.amountFcfa == 5000))
+        && data.phone is string && data.phone.size() <= 40
+        && data.note is string && data.note.size() <= 240
+        && data.status == 'pending'
+        && data.reviewedBy == null
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidSubscriptionRequestUpdate(data, prev) {
+      return data.keys().hasAll(['userId', 'userName', 'userEmail', 'planId', 'planLabel', 'amountFcfa', 'phone', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'userName', 'userEmail', 'planId', 'planLabel', 'amountFcfa', 'phone', 'note', 'status', 'reviewedBy', 'createdAt', 'updatedAt'])
+        && data.userId == prev.userId
+        && data.planId == prev.planId
+        && data.amountFcfa == prev.amountFcfa
+        && data.createdAt == prev.createdAt
+        && data.updatedAt == request.time
+        && prev.status == 'pending'
+        && data.status in ['approved', 'rejected']
+        && data.reviewedBy is string && data.reviewedBy.size() >= 1 && data.reviewedBy.size() <= 128;
+    }
+
+    match /subscriptionRequests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(requestId) && isValidSubscriptionRequestCreate(incoming());
+      allow update: if isAdmin() && isValidId(requestId) && isValidSubscriptionRequestUpdate(incoming(), existing()) && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reviewedBy', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}

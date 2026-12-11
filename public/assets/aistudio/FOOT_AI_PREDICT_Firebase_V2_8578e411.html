@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#080808">
+<title>FOOT AI PREDICT — Football Intelligence</title>
+<style>
+:root{--bg:#080808;--panel:#121212;--panel2:#191919;--line:#292929;--white:#f5f5f5;--muted:#9b9b9b;--green:#b7f36b;--green2:#26351b;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--white);font:15px/1.5 Inter,Arial,sans-serif}
+button,input,select{font:inherit}button{cursor:pointer;border:0}
+.app{min-height:100vh;display:grid;grid-template-columns:250px 1fr}
+.sidebar{border-right:1px solid var(--line);padding:24px 16px;background:#0d0d0d;display:flex;flex-direction:column;gap:25px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}.brand-icon{width:42px;height:42px;border-radius:13px;background:#222;display:grid;place-items:center;font-size:22px}.brand strong{display:block;letter-spacing:.4px}.brand small{color:var(--muted);font-size:10px;letter-spacing:1.2px}
+.nav-label{font-size:10px;color:#777;letter-spacing:1.5px;padding:0 12px;margin-bottom:7px}
+.nav button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:transparent;color:#aaa;padding:12px;border-radius:10px;margin:3px 0}.nav button.active,.nav button:hover{background:#202020;color:#fff}.nav .ico{width:20px;text-align:center}
+.sidebar-bottom{margin-top:auto;border:1px solid var(--line);padding:14px;border-radius:13px;color:var(--muted);font-size:12px}
+main{min-width:0;padding:28px clamp(16px,4vw,48px) 60px;max-width:1500px;width:100%;margin:auto}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:30px}.eyebrow{color:var(--green);font-size:11px;letter-spacing:1.7px;font-weight:700}.top-actions{display:flex;gap:9px;align-items:center}
+.pill{border:1px solid var(--line);border-radius:30px;padding:8px 12px;color:#ccc;font-size:12px;background:#111}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:8px 0}h2{font-size:21px;margin:0 0 16px}h3{font-size:16px;margin:0}.sub{color:var(--muted);margin:5px 0 0}
+.page{display:none}.page.active{display:block}
+.hero{border:1px solid var(--line);border-radius:20px;padding:25px;background:radial-gradient(ellipse at 90% 0%,#26351b 0,transparent 40%),linear-gradient(135deg,#171717,#0d0d0d);margin-bottom:22px}
+.hero-row{display:flex;justify-content:space-between;align-items:center;gap:20px}.hero p{color:#b5b5b5;max-width:620px}.hero-ball{font-size:70px;filter:grayscale(1);opacity:.8}
+.btn{background:var(--green);color:#111;font-weight:800;border-radius:10px;padding:11px 16px}.btn:hover{filter:brightness(.92)}.btn.secondary{background:#242424;color:#eee;border:1px solid #373737}.btn.danger{background:#3a1d1d;color:#ffaaaa}.btn.small{padding:7px 10px;font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin:18px 0 26px}
+.stat,.card{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:27px;font-weight:800;margin-top:8px}.stat .hint{color:#888;font-size:11px;margin-top:2px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:28px 0 13px}
+.match-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.match{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:17px}.match-top{display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:14px}.teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;text-align:center;gap:10px}.team{font-weight:700}.team small{display:block;color:var(--muted);font-size:11px;font-weight:400}.versus{color:#777;font-size:12px}.prediction{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);margin-top:15px;padding-top:13px}.score{font-size:23px;font-weight:900}.tag{font-size:10px;padding:5px 8px;border-radius:20px;background:#202020;color:#ccc}.tag.green{background:#26351b;color:var(--green)}
+.notice{padding:13px 15px;border:1px solid #51451f;background:#211d12;color:#d8c58c;border-radius:12px;font-size:12px;margin:16px 0}
+.filters{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}.field{background:#141414;color:#eee;border:1px solid #333;border-radius:9px;padding:10px 12px;min-width:140px}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:var(--panel)}table{width:100%;border-collapse:collapse;min-width:650px}th,td{text-align:left;padding:14px;border-bottom:1px solid var(--line);font-size:13px}th{color:#888;font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.8px}tr:last-child td{border-bottom:0}.status{font-size:11px;border-radius:20px;padding:5px 9px;background:#28221a;color:#e7c77a}.status.ok{background:#1d2b19;color:var(--green)}.status.off{background:#321d1d;color:#ff9999}
+.cards-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.plan{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:22px}.plan.featured{border-color:#708f46}.price{font-size:31px;font-weight:900;margin:12px 0}.plan ul{padding-left:18px;color:#aaa;line-height:2}.muted{color:var(--muted)}
+.login-box{max-width:440px;margin:8vh auto;background:var(--panel);border:1px solid var(--line);padding:25px;border-radius:18px}.login-box input{width:100%;margin:8px 0 14px}
+.mobile-menu{display:none}
+footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);color:#777;font-size:11px}
+@media(max-width:900px){.app{grid-template-columns:1fr}.sidebar{position:sticky;top:0;z-index:10;flex-direction:row;align-items:center;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line);overflow:auto}.brand{min-width:max-content}.nav{display:flex;gap:3px}.nav-label,.sidebar-bottom{display:none}.nav button{width:auto;white-space:nowrap;padding:9px}.nav button .txt{display:none}.nav button .ico{width:auto}.sidebar .brand small{display:none}main{padding-top:20px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.hero-row{align-items:flex-start}.hero-ball{font-size:43px}.match-list,.cards-2{grid-template-columns:1fr}.topbar{align-items:flex-start}.top-actions .pill{display:none}.grid{gap:8px}.stat{padding:13px}.stat .value{font-size:23px}.section-head{align-items:flex-start;flex-direction:column}}
+
+/* Confort mobile : boutons et zones tactiles plus grands */
+button, .btn, .field, input, select { min-height: 56px; }
+.btn { padding: 16px 22px; font-size: 18px; border-radius: 12px; }
+.btn.small { min-height: 50px; padding: 12px 16px; font-size: 15px; }
+.nav button { min-height: 54px; padding: 14px 16px; font-size: 15px; }
+.field, input, select { padding: 15px 16px; font-size: 17px; }
+@media(max-width:600px){
+  body { font-size: 16px; }
+  main { padding: 16px 14px 44px; }
+  .sidebar { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .brand { padding: 2px 4px; }
+  .nav { width: 100%; display: flex; gap: 7px; overflow-x: auto; padding-bottom: 4px; }
+  .nav button { flex: 0 0 auto; display: flex; gap: 8px; padding: 14px 16px; font-size: 15px; }
+  .nav button .txt { display: inline; }
+  .nav button .ico { width: auto; }
+  .hero { padding: 18px; }
+  .hero .btn { width: 100%; }
+  .login-box { padding: 18px; }
+  #authForms .btn, #signedInPanel .btn { width: 100%; }
+  #authForms > div[style*="display:flex"] { flex-direction: column; }
+  .section-head { gap: 8px; }
+  .grid { gap: 10px; }
+  .stat { padding: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+  <div class="brand"><div class="brand-icon">⚽</div><div><strong>FOOT AI PREDICT</strong><small>FOOTBALL INTELLIGENCE</small></div></div>
+  <nav class="nav">
+    <div class="nav-label">MENU PRINCIPAL</div>
+    <button class="active" data-page="home"><span class="ico">⌂</span><span class="txt">Accueil</span></button>
+    <button data-page="matches"><span class="ico">▦</span><span class="txt">Matchs & prédictions</span></button>
+    <button data-page="plans"><span class="ico">♛</span><span class="txt">Abonnements</span></button>
+    <button data-page="account"><span class="ico">♙</span><span class="txt">Mon compte</span></button>
+    <button data-page="history"><span class="ico">◷</span><span class="txt">Historique</span></button>
+    <div class="nav-label" style="margin-top:18px">ESPACE PRIVÉ</div>
+    <button data-page="admin"><span class="ico">⚙</span><span class="txt">Administration</span></button>
+  </nav>
+  <div class="sidebar-bottom">Version de démonstration<br>Les matchs et chiffres affichés sont des exemples.</div>
+</aside>
+<main>
+  <div class="topbar"><div><div class="eyebrow">PLATEFORME FOOTBALL IA</div><div class="sub" id="today"></div></div><div class="top-actions"><span class="pill">● Mode démo</span><span class="pill">FR · FCFA</span></div></div>
+
+  <section class="page active" id="home">
+    <div class="hero"><div class="hero-row"><div><div class="eyebrow">ANALYSE FOOTBALLISTIQUE</div><h1>Les matchs. Les données.<br>Les probabilités.</h1><p>Une plateforme dédiée au football qui analyse les statistiques disponibles et estime les scores les plus probables.</p><button class="btn" onclick="showPage('matches')">Voir les prédictions →</button></div><div class="hero-ball">⚽</div></div></div>
+    <div class="grid">
+      <div class="stat"><div class="label">Matchs à analyser</div><div class="value">—</div><div class="hint">En attente de connexion API</div></div>
+      <div class="stat"><div class="label">Prédictions publiées</div><div class="value">—</div><div class="hint">Données réelles non connectées</div></div>
+      <div class="stat"><div class="label">Précision historique</div><div class="value">—</div><div class="hint">Calculée après résultats réels</div></div>
+      <div class="stat"><div class="label">Statut IA</div><div class="value" style="font-size:18px">À connecter</div><div class="hint">Moteur de prédiction à configurer</div></div>
+    </div>
+    <div class="section-head"><h2>Exemples de fiches de match</h2><span class="tag">Scores fictifs de démonstration</span></div>
+    <div class="match-list">
+      <article class="match"><div class="match-top"><span>LIGUE EXEMPLE · 20:00</span><span class="tag">À venir</span></div><div class="teams"><div class="team">Équipe A<small>Domicile</small></div><div class="versus">VS</div><div class="team">Équipe B<small>Extérieur</small></div></div><div class="prediction"><div><small class="muted">Score estimé (exemple)</small><div class="score">2 - 1</div></div><span class="tag green">Analyse démo</span></div></article>
+      <article class="match"><div class="match-top"><span>CHAMPIONNAT EXEMPLE · 21:00</span><span class="tag">À venir</span></div><div class="teams"><div class="team">Équipe C<small>Domicile</small></div><div class="versus">VS</div><div class="team">Équipe D<small>Extérieur</small></div></div><div class="prediction"><div><small class="muted">Score estimé (exemple)</small><div class="score">1 - 1</div></div><span class="tag green">Analyse démo</span></div></article>
+    </div>
+    <div class="notice">Important : ces matchs et scores sont des exemples d'interface, pas des pronostics réels. Les données en direct, l'IA et les probabilités seront activées après connexion aux fournisseurs de données et au serveur.</div>
+  </section>
+
+  <section class="page" id="matches">
+    <div class="eyebrow">CENTRE D'ANALYSE</div><h1>Matchs & prédictions</h1><p class="sub">Recherche des rencontres, statistiques et estimation de score.</p>
+    <div class="filters"><input class="field" id="searchTeam" placeholder="Nom d'une équipe…"><select class="field" id="leagueFilter"><option value="">Tous les championnats</option><option value="Ligue 1">Ligue 1</option><option value="Premier League">Premier League</option><option value="La Liga">La Liga</option><option value="CAF">Compétitions CAF</option></select><button class="btn" id="searchMatchesBtn" type="button">Chercher les matchs</button></div>
+    <div class="notice" id="matchesStatus">Le moteur de recherche des matchs n'est pas encore connecté. Aucun match réel ne sera affiché tant que la source officielle de données football ne sera pas reliée.</div>
+    <div class="card" id="matchResults"><h3>Les matchs apparaîtront ici</h3><p class="muted">Quand la connexion aux données football sera faite, les rencontres du jour, les équipes, les horaires et les statistiques s'afficheront automatiquement dans cette zone.</p></div>
+  </section>
+
+  <section class="page" id="plans">
+    <div class="eyebrow">OFFRES & ACCÈS</div><h1>Choisir un abonnement</h1><p class="sub">Les accès Premium seront activés après vérification du paiement.</p>
+    <div class="cards-2" style="margin-top:22px">
+      <div class="plan"><span class="tag">PASS 7 JOURS</span><div class="price">3 000 <small style="font-size:13px">FCFA</small></div><ul><li>Accès aux prédictions Premium</li><li>Scores exacts estimés</li><li>Analyses de matchs</li><li>Valable 7 jours</li></ul><button class="btn" type="button" disabled title="Paiement non disponible">Bientôt disponible</button></div>
+      <div class="plan featured"><span class="tag green">PASS 30 JOURS</span><div class="price">5 000 <small style="font-size:13px">FCFA</small></div><ul><li>Toutes les fonctionnalités Premium</li><li>Analyses approfondies</li><li>Prédictions quotidiennes</li><li>Valable 30 jours</li></ul><button class="btn" type="button" disabled title="Paiement non disponible">Bientôt disponible</button></div>
+    </div>
+    <div class="notice">Tu n'as rien à payer pour le moment. Le paiement Wave n'est pas encore relié à l'application. N'envoie pas d'argent à un numéro affiché ici : aucun paiement ne peut être confirmé automatiquement pour l'instant.</div>
+  </section>
+
+  <section class="page" id="account">
+    <div class="eyebrow">ESPACE UTILISATEUR</div><h1>Mon compte</h1>
+    <p class="sub">Crée ton compte ou connecte-toi pour accéder à ton espace.</p>
+    <div class="login-box" style="margin:22px 0;max-width:520px">
+      <div id="authMessage" class="notice" role="status">Tu n'es pas encore connecté.</div>
+      <div id="authForms">
+        <label for="registerName">Ton nom</label><input class="field" id="registerName" type="text" autocomplete="name" placeholder="Ex. Jean" style="width:100%">
+        <label for="authEmail">Adresse e-mail</label><input class="field" id="authEmail" type="email" autocomplete="email" placeholder="exemple@email.com" style="width:100%">
+        <label for="authPassword">Mot de passe (6 caractères minimum)</label><input class="field" id="authPassword" type="password" autocomplete="new-password" placeholder="Ton mot de passe" style="width:100%">
+        <div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:12px"><button class="btn" id="registerBtn" type="button">Créer mon compte</button><button class="btn secondary" id="loginBtn" type="button">Me connecter</button></div>
+      </div>
+      <div id="signedInPanel" hidden><h3 id="signedInName">Connecté</h3><p class="muted" id="signedInEmail"></p><button class="btn secondary" id="logoutBtn" type="button">Me déconnecter</button></div>
+    </div>
+    <div class="notice">Important : la création du compte ne confirme aucun paiement et n'active aucun abonnement. Ne partage jamais ton mot de passe. Les paiements Wave ne sont pas encore connectés.</div>
+  </section>
+
+  <section class="page" id="history">
+    <div class="eyebrow">SUIVI DES RÉSULTATS</div><h1>Historique des prédictions</h1><p class="sub">Les performances seront calculées à partir des prédictions enregistrées et des scores officiels.</p>
+    <div class="card" style="margin-top:20px"><h3>Aucune donnée réelle pour le moment</h3><p class="muted">Après connexion aux données football, chaque prédiction sera conservée avec sa date, le score prévu, le résultat final et le statut (correct ou incorrect).</p></div>
+  </section>
+
+  <section class="page" id="admin">
+    <div class="eyebrow">ZONE PRIVÉE</div><h1>Administration</h1><p class="sub">Maquette du panneau réservé au propriétaire de la plateforme.</p>
+    <div class="notice">Sécurité : cet écran est une démonstration visuelle. Il n'est pas protégé par une authentification serveur. Ne publiez pas cette maquette comme véritable espace administrateur avant d'avoir ajouté une connexion sécurisée et des permissions côté serveur.</div>
+    <div class="grid">
+      <div class="stat"><div class="label">Utilisateurs inscrits</div><div class="value" id="usersCount">0</div><div class="hint">Exemple local</div></div>
+      <div class="stat"><div class="label">Abonnements actifs</div><div class="value" id="activeCount">0</div><div class="hint">Démonstration</div></div>
+      <div class="stat"><div class="label">Demandes en attente</div><div class="value" id="pendingCount">2</div><div class="hint">Fictives</div></div>
+      <div class="stat"><div class="label">Revenus confirmés</div><div class="value">0 FCFA</div><div class="hint">Aucun paiement connecté</div></div>
+    </div>
+    <div class="section-head"><h2>Demandes d'abonnement</h2><span class="tag">Exemples fictifs</span></div>
+    <div class="table-wrap"><table><thead><tr><th>Client</th><th>Formule</th><th>Montant</th><th>Statut</th><th>Action de démonstration</th></tr></thead><tbody id="requests">
+      <tr><td>Client démo 001</td><td>7 jours</td><td>3 000 FCFA</td><td><span class="status">En attente</span></td><td><button class="btn small" onclick="demoActivate(this)">Activer démo</button></td></tr>
+      <tr><td>Client démo 002</td><td>30 jours</td><td>5 000 FCFA</td><td><span class="status">En attente</span></td><td><button class="btn small" onclick="demoActivate(this)">Activer démo</button></td></tr>
+    </tbody></table></div>
+    <div class="section-head"><h2>Paramètres commerciaux</h2></div>
+    <div class="cards-2"><div class="card"><h3>Pass 7 jours</h3><p class="price">3 000 FCFA</p><span class="muted">Durée : 7 jours</span></div><div class="card"><h3>Pass 30 jours</h3><p class="price">5 000 FCFA</p><span class="muted">Durée : 30 jours</span></div></div>
+    <div class="card" style="margin-top:14px"><h3>Paiement non connecté</h3><p class="muted">Wave sera ajouté après mise en place d'une solution marchande officielle et de la vérification sécurisée des transactions.</p></div>
+  </section>
+  <footer>FOOT AI PREDICT · Démonstration de conception · Les prédictions footballistiques sont incertaines et ne garantissent aucun résultat.</footer>
+</main>
+</div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script>
+// Configuration Firebase du projet FOOT AI PREDICT
+const firebaseConfig = {
+  apiKey: "AIzaSyCMQRiSC3xkTUcsnpNe69nVR6vaJmEMCCw",
+  authDomain: "foot-ai-predict-6fdf3.firebaseapp.com",
+  projectId: "foot-ai-predict-6fdf3",
+  storageBucket: "foot-ai-predict-6fdf3.firebasestorage.app",
+  messagingSenderId: "318464597712",
+  appId: "1:318464597712:web:99524425ff164ede2848d5"
+};
+
+// Initialisation Firebase
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.firestore();
+
+// Inscription et connexion réelles avec Firebase Authentication.
+const authMessage = document.getElementById('authMessage');
+const authForms = document.getElementById('authForms');
+const signedInPanel = document.getElementById('signedInPanel');
+function showAuthMessage(message, isError=false) {
+  authMessage.textContent = message;
+  authMessage.style.borderColor = isError ? '#7a3333' : '#51451f';
+}
+function friendlyAuthError(error) {
+  const code = error && error.code ? error.code : '';
+  const messages = {
+    'auth/email-already-in-use': 'Cette adresse e-mail possède déjà un compte. Essaie de te connecter.',
+    'auth/invalid-email': 'Cette adresse e-mail ne semble pas valide.',
+    'auth/weak-password': 'Choisis un mot de passe d’au moins 6 caractères.',
+    'auth/user-not-found': 'Aucun compte trouvé avec cette adresse e-mail.',
+    'auth/wrong-password': 'Mot de passe incorrect.',
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/too-many-requests': 'Trop de tentatives. Réessaie plus tard.',
+    'auth/network-request-failed': 'Connexion Internet indisponible. Vérifie ton réseau.',
+    'permission-denied': 'Firebase bloque l’enregistrement dans Firestore. Il faudra régler les règles de sécurité.'
+  };
+  return messages[code] || ('Une erreur est survenue : ' + (error && error.message ? error.message : 'réessaie.'));
+}
+
+document.getElementById('registerBtn').addEventListener('click', async () => {
+  const name = document.getElementById('registerName').value.trim();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!name || !email || !password) return showAuthMessage('Remplis ton nom, ton e-mail et ton mot de passe.', true);
+  if (password.length < 6) return showAuthMessage('Le mot de passe doit contenir au moins 6 caractères.', true);
+  try {
+    showAuthMessage('Création du compte en cours…');
+    const result = await auth.createUserWithEmailAndPassword(email, password);
+    await result.user.updateProfile({ displayName: name });
+    await db.collection('users').doc(result.user.uid).set({
+      name: name,
+      email: email,
+      role: 'user',
+      subscription: 'none',
+      active: true,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+    showAuthMessage('Ton compte a été créé avec succès !');
+  } catch (error) {
+    showAuthMessage(friendlyAuthError(error), true);
+  }
+});
+
+document.getElementById('loginBtn').addEventListener('click', async () => {
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  if (!email || !password) return showAuthMessage('Entre ton adresse e-mail et ton mot de passe.', true);
+  try {
+    showAuthMessage('Connexion en cours…');
+    await auth.signInWithEmailAndPassword(email, password);
+    showAuthMessage('Connexion réussie. Bienvenue !');
+  } catch (error) {
+    showAuthMessage(friendlyAuthError(error), true);
+  }
+});
+
+document.getElementById('logoutBtn').addEventListener('click', async () => {
+  try { await auth.signOut(); showAuthMessage('Tu es déconnecté.'); }
+  catch (error) { showAuthMessage(friendlyAuthError(error), true); }
+});
+
+auth.onAuthStateChanged(user => {
+  authForms.hidden = !!user;
+  signedInPanel.hidden = !user;
+  if (user) {
+    document.getElementById('signedInName').textContent = 'Bonjour ' + (user.displayName || 'utilisateur') + ' !';
+    document.getElementById('signedInEmail').textContent = user.email || '';
+    showAuthMessage('Tu es connecté à FOOT AI PREDICT.');
+  } else {
+    document.getElementById('signedInName').textContent = '';
+    document.getElementById('signedInEmail').textContent = '';
+  }
+});
+</script>
+
+<script>
+const pages=document.querySelectorAll('.page');
+function showPage(name){pages.forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===name));window.scrollTo({top:0,behavior:'smooth'});}
+document.querySelectorAll('.nav button').forEach(b=>b.addEventListener('click',()=>showPage(b.dataset.page)));
+document.getElementById('today').textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(new Date());
+function demoActivate(button){const row=button.closest('tr');const status=row.querySelector('.status');status.textContent='Activé (démo)';status.className='status ok';button.textContent='Démo activée';button.disabled=true;button.style.opacity='.5';const n=Number(document.getElementById('activeCount').textContent)+1;document.getElementById('activeCount').textContent=n;document.getElementById('pendingCount').textContent=Math.max(0,2-n);}
+document.getElementById('searchMatchesBtn').addEventListener('click',()=>{document.getElementById('matchesStatus').textContent='La recherche automatique n’est pas encore active : il faut d’abord connecter une source de données football réelle. Les filtres sont prêts, mais aucun résultat fictif ne sera présenté comme un vrai match.';});
+</script>
+</body>
+</html>
